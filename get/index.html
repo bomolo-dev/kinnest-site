@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Get KinNest | KinNest</title>
+<meta name="description" content="Download KinNest for Android and iPhone.">
+<link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/home.css">
+<style>
+.store-group{display:flex;flex-wrap:wrap;gap:14px;margin:28px 0 36px}
+.store-btn{display:inline-flex;align-items:center;justify-content:center;padding:16px 32px;border-radius:999px;font-weight:600;font-size:1.05rem;text-decoration:none;transition:background .15s ease}
+.store-btn.active{background:var(--indigo);color:#fff}
+.store-btn.active:hover{opacity:.92}
+.store-btn.disabled{background:var(--line);color:var(--muted);cursor:not-allowed;pointer-events:none}
+@media(prefers-color-scheme:dark){
+  .store-btn.active{color:#14152b}
+  .store-btn.disabled{background:#2a2d48;color:#787b9e}
+}
+.launch-notify{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;margin-top:24px;max-width:540px}
+.launch-notify p{margin:0 0 16px;color:var(--muted);font-size:1.05rem}
+</style>
+<script>
+const PLAY_URL = "https://play.google.com/store/apps/details?id=com.iphenna.kinnest";
+const APP_STORE_URL = "";   // fill in after the iOS app is approved
+const PLAY_LIVE = false;
+const APPLE_LIVE = false;
+
+(function() {
+  try {
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /android/i.test(ua);
+
+    if (isIOS && APPLE_LIVE && APP_STORE_URL) {
+      window.location.replace(APP_STORE_URL);
+      return;
+    }
+    if (isAndroid && PLAY_LIVE && PLAY_URL) {
+      window.location.replace(PLAY_URL);
+      return;
+    }
+  } catch (e) {}
+})();
+</script>
+</head><body>
+<header class="topbar"><div class="w"><a class="brand" href="/"><img src="/assets/icon.png" alt="">KinNest</a><nav aria-label="Main"><a href="/">Home</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a class="cta" href="/#get">Get the app</a></nav></div></header><main class="wrap">
+<section class="hero">
+<h1>Get KinNest</h1>
+<p class="lead">KinNest is coming soon for Android and iPhone, in the United States.</p>
+</section>
+
+<div class="store-group">
+  <a id="btn-play" class="store-btn disabled" aria-disabled="true" href="#">Google Play &bull; Coming soon</a>
+  <a id="btn-apple" class="store-btn disabled" aria-disabled="true" href="#">App Store &bull; Coming soon</a>
+</div>
+
+<div id="launch-box" class="launch-notify">
+  <p>Want to know as soon as KinNest is live in your store?</p>
+  <a class="btn" href="mailto:kinnest@iphenna.com?subject=KinNest%20launch%20news">Tell me when it launches</a>
+</div>
+
+<script>
+(function() {
+  var playBtn = document.getElementById('btn-play');
+  var appleBtn = document.getElementById('btn-apple');
+  var launchBox = document.getElementById('launch-box');
+
+  if (PLAY_LIVE && PLAY_URL && playBtn) {
+    playBtn.href = PLAY_URL;
+    playBtn.className = 'store-btn active';
+    playBtn.removeAttribute('aria-disabled');
+    playBtn.textContent = 'Google Play';
+  }
+  if (APPLE_LIVE && APP_STORE_URL && appleBtn) {
+    appleBtn.href = APP_STORE_URL;
+    appleBtn.className = 'store-btn active';
+    appleBtn.removeAttribute('aria-disabled');
+    appleBtn.textContent = 'App Store';
+  }
+  if (PLAY_LIVE && APPLE_LIVE && launchBox) {
+    launchBox.style.display = 'none';
+  }
+})();
+</script>
+</main><footer><div class="wrap"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/support/">Support</a><a href="/delete-account/">Delete account</a><p>&copy; 2026 iphenna. KinNest is a product of iphenna.</p></div></footer></body></html>
