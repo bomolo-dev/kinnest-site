@@ -1,0 +1,222 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+const {
+  ENDPOINT_URL,
+  MAX_FILE_BYTES,
+  sha256Hex,
+  normalizeCode,
+  checkFile,
+  checkCode,
+  handleCodePath,
+} = await import('../assets/verify-core.js');
+
+const { STRINGS } = await import('../assets/verify-strings.js');
+
+function makeFakeFile(bytes, { name = 'record.pdf', sizeOverride = null, failRead = false } = {}) {
+  const buf = bytes instanceof Uint8Array ? bytes : new TextEncoder().encode(bytes);
+  return {
+    name,
+    size: sizeOverride ?? buf.byteLength,
+    async arrayBuffer() {
+      if (failRead) throw new Error('Disk read error');
+      return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    },
+  };
+}
+
+test('1. sha256Hex matches known answers for "abc" and empty input', async () => {
+  const abcBytes = new TextEncoder().encode('abc');
+  const abcHash = await sha256Hex(abcBytes.buffer);
+  assert.equal(
+    abcHash,
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+  );
+
+  const emptyHash = await sha256Hex(new ArrayBuffer(0));
+  assert.equal(
+    emptyHash,
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  );
+});
+
+test('2. checkFile sends only {sha256} under 200 chars to exact URL via POST', async () => {
+  let capturedUrl = null;
+  let capturedInit = null;
+  const file = makeFakeFile('abc', { name: 'secret-family-name-test.pdf' });
+
+  const res = await checkFile(file, async (url, init) => {
+    capturedUrl = url;
+    capturedInit = init;
+    return {
+      status: 200,
+      async json() {
+        return { match: false };
+      },
+    };
+  });
+
+  assert.equal(res.kind, 'no-match');
+  assert.equal(
+    capturedUrl,
+    'https://jwtkwlztbxbsaunwibbr.supabase.co/functions/v1/export-check',
+  );
+  assert.equal(capturedUrl, ENDPOINT_URL);
+  assert.equal(capturedInit.method, 'POST');
+  assert.equal(capturedInit.headers['Content-Type'], 'application/json');
+  assert.ok(capturedInit.body.length < 200);
+  const parsed = JSON.parse(capturedInit.body);
+  assert.deepEqual(parsed, {
+    sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+  });
+});
+
+test('3. Two different files give different hashes; same bytes with different filename give same hash', async () => {
+  const f1 = makeFakeFile('file-one', { name: 'a.pdf' });
+  const f2 = makeFakeFile('file-two', { name: 'a.pdf' });
+  const f3 = makeFakeFile('file-one', { name: 'completely-different-name.pdf' });
+
+  const h1 = await sha256Hex(await f1.arrayBuffer());
+  const h2 = await sha256Hex(await f2.arrayBuffer());
+  const h3 = await sha256Hex(await f3.arrayBuffer());
+
+  assert.notEqual(h1, h2);
+  assert.equal(h1, h3);
+});
+
+test('4. normalizeCode accepts formatted/spaced/URL codes and rejects invalid length or 0/O/1/I/L', () => {
+  assert.equal(normalizeCode('pkb4 jxff-pnhp 5spy'), 'PKB4-JXFF-PNHP-5SPY');
+  assert.equal(
+    normalizeCode('https://kinnest.iphenna.com/v/pkb4-jxff-pnhp-5spy'),
+    'PKB4-JXFF-PNHP-5SPY',
+  );
+  assert.equal(normalizeCode(''), null);
+  assert.equal(normalizeCode('   '), null);
+  assert.equal(normalizeCode('PKB4-JXFF-PNHP-5SP'), null); // too short
+  assert.equal(normalizeCode('PKB4-JXFF-PNHP-5SPYX'), null); // too long
+  for (const bad of ['0', 'O', '1', 'I', 'L']) {
+    assert.equal(normalizeCode(`PKB4-JXFF-PNHP-5SP${bad}`), null);
+  }
+});
+
+test('5. Response mapping covers 200 match, 200 match without pages, 200 no-match, 429, 400, 500, and network error', async () => {
+  const file = makeFakeFile('abc');
+
+  const mWithPages = await checkFile(file, async () => ({
+    status: 200,
+    async json() {
+      return {
+        match: true,
+        issuedAt: '2026-12-09T20:33:00Z',
+        code: 'PKB4-JXFF-PNHP-5SPY',
+        pages: 5,
+      };
+    },
+  }));
+  assert.deepEqual(mWithPages, {
+    kind: 'match',
+    issuedAt: '2026-12-09T20:33:00Z',
+    code: 'PKB4-JXFF-PNHP-5SPY',
+    pages: 5,
+  });
+
+  const mNoPages = await checkCode('PKB4-JXFF-PNHP-5SPY', async () => ({
+    status: 200,
+    async json() {
+      return {
+        match: true,
+        issuedAt: '2026-12-09T20:33:00Z',
+        code: 'PKB4-JXFF-PNHP-5SPY',
+      };
+    },
+  }));
+  assert.deepEqual(mNoPages, {
+    kind: 'match',
+    issuedAt: '2026-12-09T20:33:00Z',
+    code: 'PKB4-JXFF-PNHP-5SPY',
+    pages: undefined,
+  });
+
+  const noMatch = await checkFile(file, async () => ({
+    status: 200,
+    async json() {
+      return { match: false };
+    },
+  }));
+  assert.deepEqual(noMatch, { kind: 'no-match' });
+
+  const rateLimited = await checkFile(file, async () => ({ status: 429 }));
+  assert.deepEqual(rateLimited, { kind: 'rate-limited' });
+
+  const badInput = await checkFile(file, async () => ({ status: 400 }));
+  assert.deepEqual(badInput, { kind: 'bad-input' });
+
+  const serverErr = await checkFile(file, async () => ({ status: 500 }));
+  assert.deepEqual(serverErr, { kind: 'error' });
+
+  const netErr = await checkFile(file, async () => {
+    throw new Error('ECONNREFUSED');
+  });
+  assert.deepEqual(netErr, { kind: 'error' });
+});
+
+test('6. File over 100 MB returns too-large before reading and never calls fetch', async () => {
+  let fetchCalled = false;
+  let readCalled = false;
+  const hugeFile = {
+    name: 'huge.pdf',
+    size: MAX_FILE_BYTES + 1,
+    async arrayBuffer() {
+      readCalled = true;
+      return new ArrayBuffer(0);
+    },
+  };
+
+  const res = await checkFile(hugeFile, async () => {
+    fetchCalled = true;
+    return { status: 200, async json() { return { match: false }; } };
+  });
+
+  assert.deepEqual(res, { kind: 'too-large' });
+  assert.equal(readCalled, false);
+  assert.equal(fetchCalled, false);
+});
+
+test('7. Malformed code on /v/ path never calls fetch and yields code-no-match', async () => {
+  let fetchCalled = false;
+  const res = await handleCodePath('/v/NOT-A-VALID-CODE-0OIL', async () => {
+    fetchCalled = true;
+    return { status: 200, async json() { return { match: true }; } };
+  });
+
+  assert.equal(fetchCalled, false);
+  assert.deepEqual(res, { kind: 'no-match' });
+});
+
+test('8. Strings file and both pages contain none of the five forbidden words', () => {
+  const forbidden = ['verified', 'authentic', 'tamper', 'certified', 'exact contents'];
+  const filesToScan = [
+    path.join(rootDir, 'assets', 'verify-strings.js'),
+    path.join(rootDir, 'verify', 'index.html'),
+    path.join(rootDir, '404.html'),
+  ];
+
+  assert.ok(STRINGS.title.length > 0);
+  for (const filePath of filesToScan) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    for (const word of forbidden) {
+      const pattern = new RegExp(`\\b${word}\\b`, 'i');
+      assert.equal(
+        pattern.test(content),
+        false,
+        `Forbidden word "${word}" found in ${filePath}`,
+      );
+    }
+  }
+});

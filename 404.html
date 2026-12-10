@@ -1,15 +1,99 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Join a family | KinNest</title><meta name="description" content="Join your co-parent on KinNest"><link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/home.css"></head><body>
-<header class="topbar"><div class="w"><a class="brand" href="/"><img src="/assets/icon.png" alt="">KinNest</a><nav aria-label="Main"><a href="/">Home</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a class="cta" href="/#get">Get the app</a></nav></div></header><main class="wrap">
-<div id="join" style="display:none"><section class="hero"><h1>You're invited to KinNest</h1><p class="lead">Your co-parent invited you to join their family.</p></section>
-<div class="card"><strong>Your invite code</strong><div class="code" id="c"></div><button class="btn" id="copy" style="border:0;cursor:pointer">Copy code</button></div>
-<ol><li>Install KinNest and create your account.</li><li>Choose <strong>Join with a code</strong> and paste the code above.</li></ol></div>
-<div id="nf" style="display:none"><section class="hero"><h1>Page not found</h1><p class="lead"><a href="/">Go to the KinNest home page</a></p></section></div>
-<script>
-var m=location.pathname.match(/^\/(?:join|invite)\/([A-Za-z0-9_-]{4,64})\/?$/);
-if(m){var c=m[1].toUpperCase();document.getElementById('c').textContent=c;document.getElementById('join').style.display='block';document.title='Join a family | KinNest';
-var h=document.createElement('meta');h.name='robots';h.content='noindex';document.head.appendChild(h);
-document.getElementById('copy').onclick=function(){try{navigator.clipboard.writeText(c);this.textContent='Copied'}catch(e){}}}
-else document.getElementById('nf').style.display='block';
-</script>
-</main><footer><div class="wrap"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/support/">Support</a><a href="/delete-account/">Delete account</a><p>&copy; 2026 iphenna. KinNest is a product of iphenna.</p></div></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://jwtkwlztbxbsaunwibbr.supabase.co/functions/v1/export-check">
+  <title>KinNest</title>
+  <meta name="description" content="KinNest">
+  <link rel="icon" href="/assets/favicon.png">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/home.css">
+  <link rel="stylesheet" href="/assets/verify.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="w">
+      <a class="brand" href="/"><img src="/assets/icon.png" alt="">KinNest</a>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a class="cta" href="/#get">Get the app</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="verify-section" class="is-hidden">
+      <section class="verify-hero">
+        <h1 id="verify-title">Check a KinNest record</h1>
+        <p class="lead" id="verify-intro">Upload the original PDF you received to check whether it is the same file KinNest issued. Your file is not uploaded. Your browser calculates a short fingerprint of the file, and only that fingerprint is sent to KinNest.</p>
+      </section>
+
+      <section class="verify-card" aria-label="Record check">
+        <div id="verify-result" class="result-box" aria-live="polite" hidden>
+          <div class="result-badge" id="verify-result-badge"></div>
+          <p class="result-text" id="verify-result-text"></p>
+        </div>
+
+        <div class="dropzone" id="verify-dropzone">
+          <p id="verify-drop-label">Choose a PDF file or drag and drop it here</p>
+          <input class="file-input-hidden" id="verify-file-input" type="file" accept="application/pdf" aria-label="Choose PDF file">
+          <button class="btn-primary" id="verify-choose-btn" type="button">Choose PDF file</button>
+        </div>
+
+        <div class="code-section">
+          <form id="verify-code-form" novalidate>
+            <label for="verify-code-input" id="verify-code-prompt">Or enter the authentication code printed on the page.</label>
+            <div class="code-row">
+              <input class="code-input" id="verify-code-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PKB4-JXFF-PNHP-5SPY">
+              <button class="btn-primary" id="verify-check-btn" type="submit">Check</button>
+            </div>
+          </form>
+        </div>
+
+        <p class="verify-note" id="verify-footer-note">The check shows whether a file matches one KinNest issued. It does not show who sent it to you, or that its contents are accurate.</p>
+      </section>
+    </div>
+
+    <div id="join" class="is-hidden">
+      <section class="hero">
+        <h1>You're invited to KinNest</h1>
+        <p class="lead">Your co-parent invited you to join their family.</p>
+      </section>
+      <div class="card">
+        <strong>Your invite code</strong>
+        <div class="code" id="c"></div>
+        <button class="btn" id="copy" type="button">Copy code</button>
+      </div>
+      <ol>
+        <li>Install KinNest and create your account.</li>
+        <li>Choose <strong>Join with a code</strong> and paste the code above.</li>
+      </ol>
+    </div>
+
+    <div id="nf" class="is-hidden">
+      <section class="hero">
+        <h1>Page not found</h1>
+        <p class="lead"><a href="/">Go to the KinNest home page</a></p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+      <a href="/support/">Support</a>
+      <a href="/delete-account/">Delete account</a>
+      <p>&copy; 2026 iphenna. KinNest is a product of iphenna.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/assets/404.js"></script>
+</body>
+</html>
