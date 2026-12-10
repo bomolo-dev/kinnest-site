@@ -191,3 +191,5 @@ body.verify-page {
 .is-hidden {
   display: none;
 }
+
+#copy { border: 0; cursor: pointer; }

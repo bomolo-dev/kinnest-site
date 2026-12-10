@@ -225,3 +225,15 @@ test('8. Strings file and both pages contain none of the five forbidden words', 
     }
   }
 });
+
+test('9. Invite Copy code button rule is in verify.css and 404.html has no inline style', () => {
+  const css = fs.readFileSync(path.join(rootDir, 'assets', 'verify.css'), 'utf8');
+  const html404 = fs.readFileSync(path.join(rootDir, '404.html'), 'utf8');
+
+  assert.equal(/style\s*=/i.test(html404), false, '404.html must not contain inline style=');
+  const copyRuleMatch = css.match(/#copy\s*\{([^}]*)\}/);
+  assert.ok(copyRuleMatch, 'assets/verify.css must contain a #copy rule');
+  const ruleBody = copyRuleMatch[1];
+  assert.match(ruleBody, /border\s*:\s*0\s*;/);
+  assert.match(ruleBody, /cursor\s*:\s*pointer\s*;/);
+});
