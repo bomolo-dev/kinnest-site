@@ -200,7 +200,13 @@ test('7. Malformed code on /v/ path never calls fetch and yields code-no-match',
 });
 
 test('8. Strings file and both pages contain none of the five forbidden words', () => {
-  const forbidden = ['verified', 'authentic', 'tamper', 'certified', 'exact contents'];
+  const forbidden = [
+    /\bverified\b/i,
+    /\bauthentic\b/i,
+    /\btamper\w*/i,
+    /\bcertified\b/i,
+    /\bexact contents\b/i,
+  ];
   const filesToScan = [
     path.join(rootDir, 'assets', 'verify-strings.js'),
     path.join(rootDir, 'verify', 'index.html'),
@@ -210,12 +216,11 @@ test('8. Strings file and both pages contain none of the five forbidden words', 
   assert.ok(STRINGS.title.length > 0);
   for (const filePath of filesToScan) {
     const content = fs.readFileSync(filePath, 'utf8');
-    for (const word of forbidden) {
-      const pattern = new RegExp(`\\b${word}\\b`, 'i');
+    for (const pattern of forbidden) {
       assert.equal(
         pattern.test(content),
         false,
-        `Forbidden word "${word}" found in ${filePath}`,
+        `Forbidden pattern ${pattern} matched in ${filePath}`,
       );
     }
   }
