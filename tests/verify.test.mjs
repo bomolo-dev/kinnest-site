@@ -237,3 +237,85 @@ test('9. Invite Copy code button rule is in verify.css and 404.html has no inlin
   assert.match(ruleBody, /border\s*:\s*0\s*;/);
   assert.match(ruleBody, /cursor\s*:\s*pointer\s*;/);
 });
+
+test('10. No old indigo/coral palette hex values remain in any html, css, or js file', () => {
+  const oldHexes = ['#3b3f8f', '#f2736b', '#3fb8a8', '#1f2144', '#faf9fc', '#1d1f3b', '#2c3070', '#f1f0fa', '#fff0ee', '#e8f7f4', '#14152b', '#1c1e3a', '#2c2f55', '#5d6080', '#e6e5ef', '#9aa0ff', '#2a2e66'];
+  const hits = [];
+
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules', '_probe', '_incoming_shots', 'tests'].includes(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(html|css|js)$/i.test(entry.name)) {
+        const lower = fs.readFileSync(full, 'utf8').toLowerCase();
+        for (const hex of oldHexes) {
+          if (lower.includes(hex)) {
+            hits.push(`${path.relative(rootDir, full)}: ${hex}`);
+          }
+        }
+      }
+    }
+  }
+  walk(rootDir);
+  assert.deepEqual(hits, [], `Old palette hex values remain:\n${hits.join('\n')}`);
+});
+
+test('11. All seven refreshed screenshot webp files exist with width 600 and height 1236', () => {
+  const expected = [
+    'today-phone.webp',
+    'schedule.webp',
+    'request.webp',
+    'calendar.webp',
+    'expenses.webp',
+    'plan.webp',
+    'messages.webp',
+  ];
+
+  function readWebpSize(filePath) {
+    const buf = fs.readFileSync(filePath);
+    assert.equal(buf.toString('ascii', 0, 4), 'RIFF', `${filePath} is not a valid WebP RIFF file`);
+    assert.equal(buf.toString('ascii', 8, 12), 'WEBP', `${filePath} is not a valid WebP file`);
+    const chunk = buf.toString('ascii', 12, 16);
+    if (chunk === 'VP8X') {
+      const w = 1 + buf.readUIntLE(24, 3);
+      const h = 1 + buf.readUIntLE(27, 3);
+      return { width: w, height: h };
+    }
+    if (chunk === 'VP8 ') {
+      const w = buf.readUInt16LE(26) & 0x3fff;
+      const h = buf.readUInt16LE(28) & 0x3fff;
+      return { width: w, height: h };
+    }
+    if (chunk === 'VP8L') {
+      const bits = buf.readUInt32LE(21);
+      const w = (bits & 0x3fff) + 1;
+      const h = ((bits >> 14) & 0x3fff) + 1;
+      return { width: w, height: h };
+    }
+    throw new Error(`Unsupported WebP chunk ${chunk} in ${filePath}`);
+  }
+
+  for (const name of expected) {
+    const p = path.join(rootDir, 'assets', 'shots', name);
+    assert.equal(fs.existsSync(p), true, `Missing ${p}`);
+    const sz = readWebpSize(p);
+    assert.equal(sz.width, 600, `${name} width must be 600, got ${sz.width}`);
+    assert.equal(sz.height, 1236, `${name} height must be 1236, got ${sz.height}`);
+  }
+});
+
+test('12. index.html contains the three updated copy lines and Google Play link', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+
+  assert.equal(html.includes('7-7, 2-2-3, weekends, or your own pattern'), false);
+  assert.equal(html.includes('Alternating weeks, 2-2-3, 2-2-5-5, or your own pattern'), true);
+
+  assert.equal(html.includes('Reminders before a schedule ends'), false);
+  assert.equal(html.includes('Handoff reminders'), true);
+
+  assert.equal(html.includes('Coming soon to Google Play and the App Store'), false);
+  assert.equal(html.includes('Now on <a href="https://play.google.com/store/apps/details?id=com.iphenna.kinnest"'), true);
+  assert.equal(html.includes('App Store coming soon.'), true);
+  assert.equal(html.includes('rel="noopener"'), true);
+});
