@@ -319,3 +319,36 @@ test('12. index.html contains the three updated copy lines and Google Play link'
   assert.equal(html.includes('App Store coming soon.'), true);
   assert.equal(html.includes('rel="noopener"'), true);
 });
+
+test('13. get/index.html has PLAY_LIVE true, active Play URL with rel=noopener', () => {
+  const getHtml = fs.readFileSync(path.join(rootDir, 'get', 'index.html'), 'utf8');
+  assert.match(getHtml, /const\s+PLAY_LIVE\s*=\s*true\s*;/);
+  assert.equal(
+    getHtml.includes('https://play.google.com/store/apps/details?id=com.iphenna.kinnest'),
+    true,
+  );
+  assert.equal(getHtml.includes('Google Play &bull; Coming soon'), false);
+  assert.equal(getHtml.includes('rel="noopener"'), true);
+});
+
+test('14. Neither index.html nor get/index.html says Android is coming soon', () => {
+  for (const rel of ['index.html', 'get/index.html']) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    assert.equal(
+      /coming soon for android/i.test(html),
+      false,
+      `${rel} must not say "coming soon for Android"`,
+    );
+    assert.equal(
+      /google play[^<]{0,20}coming soon/i.test(html),
+      false,
+      `${rel} must not say Google Play is coming soon`,
+    );
+  }
+});
+
+test('15. Bottom CTA banner button reads "Tell me when the iPhone app launches"', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert.equal(html.includes('Tell me when it launches'), false);
+  assert.equal(html.includes('Tell me when the iPhone app launches'), true);
+});
