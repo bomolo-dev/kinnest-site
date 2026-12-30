@@ -797,6 +797,28 @@ test('34. .cta-band CSS is full-bleed with border-radius:0, no max-width, no fix
   }
 });
 
+test('35. index, get, about, and news footers contain About, News, Privacy, Terms, Support, Delete account in exact order', () => {
+  const expected = [
+    { label: 'About', href: '/about/' },
+    { label: 'News', href: '/news/' },
+    { label: 'Privacy', href: '/privacy/' },
+    { label: 'Terms', href: '/terms/' },
+    { label: 'Support', href: '/support/' },
+    { label: 'Delete account', href: '/delete-account/' },
+  ];
+
+  for (const rel of ['index.html', 'get/index.html', 'about/index.html', 'news/index.html']) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    const linksMatch = html.match(/<div class="foot-links">([\s\S]*?)<\/div>/);
+    assert.ok(linksMatch, `${rel} footer must contain .foot-links`);
+    const actual = [...linksMatch[1].matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]+)<\/a>/g)].map((m) => ({
+      href: m[1],
+      label: m[2].trim(),
+    }));
+    assert.deepEqual(actual, expected, `${rel} footer links mismatch`);
+  }
+});
+
 test('25. No HTML file references apple-app-store-badge.svg', () => {
   const hits = [];
   function walk(dir) {
