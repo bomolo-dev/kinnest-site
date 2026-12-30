@@ -695,7 +695,7 @@ test('31. about/index.html contains exact copy, metadata, lead before mission, n
     'Our mission',
     missionText,
     'Why we built it',
-    "When a family moves into two homes, the child feels every missed message, every last-minute change and every tense handoff. Parents rarely mean for that to happen. They're tired, they're hurting, and they're working from different information. KinNest gives both parents the same page, so their energy goes into the child's life and not into the disagreement.",
+    "When a family separates and moves into two homes, the child feels every missed message, every last-minute change and every tense handoff. Parents rarely mean for that to happen. They're tired, they're hurting, and they're working from different information. KinNest gives both parents the same page, so their energy goes into the child's life and not into the disagreement.",
     'Our values',
     'The child comes first.',
     "Every tool exists to protect the child's routine and peace.",
@@ -828,6 +828,213 @@ test('35. index, get, about, and news footers contain About, News, Privacy, Term
       label: m[2].trim(),
     }));
     assert.deepEqual(actual, expected, `${rel} footer links mismatch`);
+  }
+});
+
+test('36. news/two-homes-one-page/index.html contains exact metadata, H2 order, copy, payment/survey sentences, and closing link', () => {
+  const p = path.join(rootDir, 'news', 'two-homes-one-page', 'index.html');
+  assert.equal(fs.existsSync(p), true, 'news/two-homes-one-page/index.html must exist');
+  const html = fs.readFileSync(p, 'utf8');
+  const norm = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&rsquo;|&lsquo;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const bodyNorm = norm(html);
+
+  assert.equal(html.includes('<title>Two homes, one page: KinNest is here for co-parents</title>'), true);
+  assert.equal(html.includes('<meta name="description" content="KinNest is a calm, private place for co-parents to share a calendar, handoffs, requests, expenses and messages. Now on Google Play.">'), true);
+  assert.equal(html.includes('<link rel="canonical" href="https://kinnest.iphenna.com/news/two-homes-one-page/">'), true);
+  assert.equal(html.includes('property="og:image"'), false, 'article page must not include og:image');
+  assert.equal(html.includes('href="/news/"'), true);
+  assert.equal(html.includes('← News'), true);
+  assert.equal(html.includes('<h1>Two homes, one page: KinNest is here for co-parents</h1>'), true);
+  assert.equal(html.includes('Dec 30, 2026'), true);
+
+  const expectedH2s = [
+    'The idea behind it',
+    'A schedule that fits your family',
+    'Handoffs, made calm',
+    'When plans change, both parents say yes',
+    'Expenses: track it here, pay it your way',
+    'Messages and notes that stay on topic',
+    'A parenting plan, built together',
+    'A clear, dated record you can share',
+    'Made for real families',
+    'Simple, honest pricing',
+    'Get started in minutes',
+    'An invitation',
+  ];
+  const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/);
+  assert.ok(articleMatch, 'article page must contain <article>');
+  const actualH2s = [...articleMatch[1].matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1].trim());
+  assert.deepEqual(actualH2s, expectedH2s, 'H2 order mismatch');
+
+  const requiredSnippets = [
+    'A calm, private place for your shared calendar, handoffs, requests, expenses and messages, built around the person who matters most: your child.',
+    "When a family separates, a child's world gets bigger and harder to hold together. There are two bedrooms, two routines and two sets of rules. A child shouldn't have to carry the weight of keeping all of it straight. That job belongs to the adults.",
+    "We built KinNest for the adults who want to do that job well. If you're co-parenting, we invite you to download it today, set up your family in a few minutes, and invite your co-parent to join you.",
+    "Most of the tension in co-parenting isn't about the big things. It's about the small ones. Who has the kids this weekend? Did you see my message? What time is the handoff? Who paid for the dentist? When two people work from different information, even a simple question can turn into a hard conversation.",
+    "KinNest gives both parents the same page. Everything lives in one place you both can see, so your energy goes into your child's life and not into sorting out what was said.",
+    "Every family's rhythm is different, so KinNest starts with the patterns families already use: alternating weeks, 2-2-3, 2-2-5-5, 3-4-4-3, 5-2-2-5, or a primary home with scheduled visits. If yours is different, build your own. Choose a 7, 14 or 28-day cycle and set each day to either parent. Start it on any day of the week, and choose how long it runs, from three months to five years. Once it's in, both parents see the same calendar with the same days. Nobody has to remember whose turn it is.",
+    "Handoffs are often the most delicate moment of the week. KinNest keeps the details in one place: the usual time, who picks up or drops off (or whether you meet in the middle), the location and a short note. Each parent gets a handoff reminder on their own phone, one, two or four hours ahead, with an optional reminder the evening before. Reminders are worded generically, so no names, places or children's details show on a lock screen.",
+    'The handoff terms change only by agreement. One parent proposes, the other accepts or declines, and the history is kept.',
+    "Life doesn't follow a calendar. A work trip comes up, a school event moves, a birthday lands on the wrong weekend. In KinNest, either parent can send a request: a schedule swap, a short outing, a visit of up to seven days, or a holiday or school break of up to fourteen days. The other parent accepts or declines, and nothing changes until both agree.",
+    'That one rule changes the tone of the whole conversation. Instead of assuming or demanding, you ask. Instead of a disagreement in a text thread, you get a clear answer and a clear record.',
+    'Shared costs are a common source of strain, and KinNest keeps them clear without getting in the way of how you pay. You send the money through the payment app or bank transfer you already use and trust. KinNest keeps the record.',
+    "Log an expense as it happens: the amount, the category (medical, school, activities, clothing, childcare or other), a photo of the receipt (or a note on why there isn't one), and how it's split: 50/50 or a custom share. Your co-parent reviews it and can approve it or ask a question. Once it's approved, it counts toward a running balance of who owes whom. When the money has been paid back, mark the expenses as paid back. Recurring bills have their own place, and a spending summary shows where the money goes.",
+    "Because KinNest doesn't process payments, there are no payment fees to pass on to you. That is one of the ways we keep one plan for both parents at $9.99 a month. There are no month-end surprises and no digging through old messages.",
+    'Some parents may prefer to pay inside the app. We plan to carry out a survey of families to decide whether to offer in-app payments, so your voice shapes what we build next.',
+    'KinNest has a private message thread just for the two of you, built for the practical details of raising your child. Handoff notes are a separate place for the things that travel with your child: a missing library book, a new medicine schedule, a note about a rough night. They keep co-parenting conversations apart from the rest of your life, so you can find a past agreement in seconds.',
+    "Use the parenting plan to write down what you've agreed. One parent proposes an item, the other accepts or declines, and the app keeps the history. It's a clear, shared reference for both homes.",
+    'Every agreement, change and expense is kept with its date, so there is a complete history of what you both decided. When you want it on paper, export it. The stamped PDF comes with a verification code, so the record can be checked. You can share it with your attorney or mediator if you need to. The CSV export stays free, even after a trial.',
+    'Up to two families in one account.',
+    'Some parents care for children in more than one family. Keep up to two families in one account and switch between them in a tap, each kept completely separate.',
+    'Up to six children per family, listed by legal first name only, so the app holds no more than it needs.',
+    'Private by design.',
+    'Only the two parents in a family see its information.',
+    "Built to protect the child's routine.",
+    "Every feature exists to keep your child's week predictable and peaceful.",
+    'KinNest is $9.99 a month or $99.99 a year, which saves 17%. One plan covers both parents and all the children in a family, with no per-parent fees. Every family starts with a 14-day free trial, with full access for both parents and no card needed to begin. If you decide not to subscribe, your records stay viewable and your CSV export stays free.',
+    'Download KinNest from Google Play.',
+    'Create your account and set up your family.',
+    "Add your child's schedule and the handoff details.",
+    "Invite your co-parent. When they join, you're both on the same page.",
+    "KinNest is available now on Google Play for families in the United States. The iPhone version is on its way, and you can tell us you'd like to hear when it launches, using the link at the bottom of the page.",
+    "Co-parenting asks a lot of people on some of their hardest days. We can't make it easy, but we can make it calmer. If you and your co-parent are ready to put your child at the center and keep the tension out of the middle, we'd be glad to have you.",
+    'Download KinNest on Google Play',
+    'and give your child two parents on the same page.',
+  ];
+  for (const s of requiredSnippets) {
+    assert.equal(bodyNorm.includes(s), true, `article missing snippet: ${s.slice(0, 70)}`);
+  }
+  assert.match(
+    html,
+    /<a\b[^>]*href="https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.iphenna\.kinnest"[^>]*rel="noopener"[^>]*>Download KinNest on Google Play<\/a>/,
+    'closing link must point to Google Play with rel="noopener"',
+  );
+  assert.equal(bodyNorm.includes("Because KinNest doesn't process payments"), true);
+  assert.equal(bodyNorm.includes('We plan to carry out a survey of families to decide whether to offer in-app payments'), true);
+});
+
+test('37. No HTML file contains forbidden claims, payment app names, AI image wording, or old About phrase', () => {
+  const forbidden = [
+    /only app/i,
+    /first app/i,
+    /no other app/i,
+    /no app offers/i,
+    /\bvenmo\b/i,
+    /\bzelle\b/i,
+    /\bpaypal\b/i,
+    /cash app/i,
+    /apple pay/i,
+    /ai-generated/i,
+    /ai generated/i,
+    /generated by ai/i,
+    /ai image/i,
+    /when a family moves into two homes/i,
+  ];
+  const hits = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules', '_probe', '_incoming_shots', 'tests'].includes(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.html$/i.test(entry.name)) {
+        const txt = fs.readFileSync(full, 'utf8');
+        for (const re of forbidden) {
+          if (re.test(txt)) {
+            hits.push(`${path.relative(rootDir, full)}: ${re}`);
+          }
+        }
+      }
+    }
+  }
+  walk(rootDir);
+  assert.deepEqual(hits, [], `Forbidden strings found:\n${hits.join('\n')}`);
+});
+
+test('38. assets/news/ images match exact SHA-256 hashes; article has 4 exact imgs; news-siblings.webp unused', () => {
+  const expected = {
+    'news-phone.webp': '9519815e59ddbd65631e466fb615feae9a8ae1c509e7bd06a3e8693679284e51',
+    'news-siblings.webp': '8623914ca855eb926b381c65802693934598cf1536e3cb2f0272807435341bba',
+    'news-hug.webp': '8b360015c4445fa46813478600381ee157e80e6a2d18c23d0be01a8627adcc05',
+    'news-backpack.webp': '4afe6168384c1521f64402139d9b03c0ff955b7d469c1e0d488aa6efdec5f31b',
+    'news-homework.webp': 'c7426c4b7510209dcd98ecc0d1140d7afcc3f14c02836601d9c2bcdbb755db7b',
+  };
+  for (const [name, hash] of Object.entries(expected)) {
+    const p = path.join(rootDir, 'assets', 'news', name);
+    assert.equal(fs.existsSync(p), true, `Missing ${p}`);
+    const actual = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+    assert.equal(actual, hash, `${name} SHA-256 mismatch`);
+  }
+
+  const html = fs.readFileSync(path.join(rootDir, 'news', 'two-homes-one-page', 'index.html'), 'utf8');
+  const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/);
+  assert.ok(articleMatch, 'article must contain <article>');
+  const imgs = [...articleMatch[1].matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(imgs.length, 4, `article must have exactly 4 <img> tags, found ${imgs.length}`);
+
+  const specs = [
+    { src: '/assets/news/news-phone.webp', alt: 'A parent smiling as they look at a phone', lazy: false },
+    { src: '/assets/news/news-backpack.webp', alt: 'A parent helping a child with a school backpack', lazy: true },
+    { src: '/assets/news/news-homework.webp', alt: 'A parent and child doing homework together at a table', lazy: true },
+    { src: '/assets/news/news-hug.webp', alt: 'A parent and child sharing a warm hug', lazy: true },
+  ];
+  specs.forEach((s, i) => {
+    const tag = imgs[i];
+    assert.equal(tag.includes(`src="${s.src}"`), true, `img ${i} must have src ${s.src}`);
+    assert.equal(tag.includes(`alt="${s.alt}"`), true, `img ${i} must have exact alt`);
+    assert.equal(tag.includes('width="800"'), true, `img ${i} must have width="800"`);
+    assert.equal(tag.includes('height="1000"'), true, `img ${i} must have height="1000"`);
+    assert.equal(tag.includes('decoding="async"'), true, `img ${i} must have decoding="async"`);
+    assert.equal(tag.includes('loading="lazy"'), s.lazy, `img ${i} lazy=${s.lazy}`);
+  });
+
+  const sibHits = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules', '_probe', '_incoming_shots', 'tests'].includes(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(html|css|js)$/i.test(entry.name)) {
+        if (fs.readFileSync(full, 'utf8').includes('news-siblings.webp')) {
+          sibHits.push(path.relative(rootDir, full));
+        }
+      }
+    }
+  }
+  walk(rootDir);
+  assert.deepEqual(sibHits, [], `news-siblings.webp must not be referenced anywhere: ${sibHits.join(', ')}`);
+});
+
+test('39. news/index.html first card links to new article with lazy thumbnail; article footer matches order and 5 social icons', () => {
+  const newsHtml = fs.readFileSync(path.join(rootDir, 'news', 'index.html'), 'utf8');
+  const firstCardMatch = newsHtml.match(/<article\b[^>]*>([\s\S]*?)<\/article>/);
+  assert.ok(firstCardMatch, 'news/index.html must contain at least one article card');
+  const card = firstCardMatch[1];
+  assert.equal(card.includes('Dec 30, 2026'), true);
+  assert.equal(card.includes('Two homes, one page: KinNest is here for co-parents'), true);
+  assert.equal(card.includes('A calm, private place for your shared calendar, handoffs, requests, expenses and messages, built around your child. Download it today and invite your co-parent.'), true);
+  assert.equal(card.includes('href="/news/two-homes-one-page/"'), true);
+  assert.equal(card.includes('Read more'), true);
+  assert.equal(card.includes('src="/assets/news/news-phone.webp"'), true);
+  assert.equal(card.includes('loading="lazy"'), true);
+  assert.equal(card.includes('alt="A parent smiling as they look at a phone"'), true);
+
+  const artHtml = fs.readFileSync(path.join(rootDir, 'news', 'two-homes-one-page', 'index.html'), 'utf8');
+  const linksMatch = artHtml.match(/<div class="foot-links">([\s\S]*?)<\/div>/);
+  assert.ok(linksMatch, 'article footer must contain .foot-links');
+  const actual = [...linksMatch[1].matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]+)<\/a>/g)].map((m) => ({
+    href: m[1],
+    label: m[2].trim(),
+  }));
+  assert.deepEqual(actual, [
+    { label: 'About', href: '/about/' },
+    { label: 'News', href: '/news/' },
+    { label: 'Privacy', href: '/privacy/' },
+    { label: 'Terms', href: '/terms/' },
+    { label: 'Support', href: '/support/' },
+    { label: 'Delete account', href: '/delete-account/' },
+  ]);
+  for (const aria of ['KinNest on X', 'KinNest on Instagram', 'KinNest on Facebook', 'KinNest on TikTok', 'KinNest on LinkedIn']) {
+    assert.equal(artHtml.includes(`aria-label="${aria}"`), true, `article footer missing ${aria}`);
   }
 });
 
