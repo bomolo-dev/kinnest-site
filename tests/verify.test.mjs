@@ -632,6 +632,38 @@ test('28. sample-record.webp matches new SHA-256 and index.html img width/height
   );
 });
 
+test('29. FAQ legal answer uses exact new wording, old sentence is gone outside privacy/terms, question appears once', () => {
+  const question = 'Is KinNest a court-approved record or legal advice?';
+  const newAnswer = "KinNest keeps a clear, dated record of what you both agreed, with the full history. Prepare your parenting plan together (one of you proposes, the other accepts or declines), then export it to share with your attorney or mediator. It isn't a court order or legal advice, so for any court matter, have your attorney or mediator review it.";
+  const oldSentence = 'If you need an agreement approved by a court, ask a lawyer or mediator.';
+
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const qCount = html.split(question).length - 1;
+  assert.equal(qCount, 1, `FAQ question must appear exactly once, found ${qCount}`);
+  assert.equal(
+    html.includes(`<details><summary>${question}</summary><p>${newAnswer}</p></details>`),
+    true,
+    'FAQ legal answer must match exact new wording',
+  );
+
+  const hits = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules', '_probe', '_incoming_shots', 'tests', 'privacy', 'terms'].includes(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(html|css|js|json|md)$/i.test(entry.name)) {
+        const txt = fs.readFileSync(full, 'utf8');
+        if (txt.includes(oldSentence)) {
+          hits.push(path.relative(rootDir, full));
+        }
+      }
+    }
+  }
+  walk(rootDir);
+  assert.deepEqual(hits, [], `Old FAQ sentence must be gone outside privacy/terms: ${hits.join(', ')}`);
+});
+
 test('25. No HTML file references apple-app-store-badge.svg', () => {
   const hits = [];
   function walk(dir) {
