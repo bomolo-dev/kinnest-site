@@ -427,33 +427,43 @@ test('20. Bottom CTA banner puts Play badge and iPhone button side by side in a 
   assert.match(html, wrapperRe, 'index.html must wrap the Play badge and iPhone button in .cta-actions in order');
 });
 
-test('21. index.html and get/index.html footers contain Follow us with all 5 exact social URLs, target=_blank, and rel containing noopener and me', () => {
+test('21. index.html and get/index.html footers contain Follow us icon links with exact URLs, rel, aria-label, inline svg, and no visible text labels', () => {
   const socials = [
-    { label: 'X', url: 'https://x.com/KinNestApp' },
-    { label: 'Instagram', url: 'https://www.instagram.com/kinnestapp/' },
-    { label: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61596038882101' },
-    { label: 'TikTok', url: 'https://www.tiktok.com/@kinnestapp' },
-    { label: 'LinkedIn', url: 'https://www.linkedin.com/showcase/kinnest-app/' },
+    { label: 'X', aria: 'KinNest on X', url: 'https://x.com/KinNestApp' },
+    { label: 'Instagram', aria: 'KinNest on Instagram', url: 'https://www.instagram.com/kinnestapp/' },
+    { label: 'Facebook', aria: 'KinNest on Facebook', url: 'https://www.facebook.com/profile.php?id=61596038882101' },
+    { label: 'TikTok', aria: 'KinNest on TikTok', url: 'https://www.tiktok.com/@kinnestapp' },
+    { label: 'LinkedIn', aria: 'KinNest on LinkedIn', url: 'https://www.linkedin.com/showcase/kinnest-app/' },
   ];
 
   for (const rel of ['index.html', 'get/index.html']) {
     const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
-    assert.match(html, /<footer[\s\S]*Follow us[\s\S]*<\/footer>/, `${rel} footer must contain "Follow us"`);
-    let lastIndex = -1;
-    for (const s of socials) {
-      const escapedUrl = s.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const linkRe = new RegExp(
-        `<a\\s+[^>]*href="${escapedUrl}"[^>]*target="_blank"[^>]*rel="([^"]*)"[^>]*>${s.label}<\\/a>`,
-      );
-      const match = html.match(linkRe);
-      assert.ok(match, `${rel} must contain exact ${s.label} link (${s.url}) with target="_blank" and rel`);
-      const relTokens = match[1].split(/\s+/);
+    const rowMatch = html.match(/<div class="foot-social">([\s\S]*?)<\/div>/);
+    assert.ok(rowMatch, `${rel} footer must contain .foot-social`);
+    const rowHtml = rowMatch[1];
+    assert.equal(rowHtml.includes('Follow us'), true, `${rel} .foot-social must contain "Follow us"`);
+
+    const links = [...rowHtml.matchAll(/<a\s+([^>]*)>([\s\S]*?)<\/a>/g)];
+    assert.equal(links.length, 5, `${rel} .foot-social must contain exactly 5 links`);
+
+    socials.forEach((s, i) => {
+      const attrs = links[i][1];
+      const inner = links[i][2];
+      assert.equal(attrs.includes(`href="${s.url}"`), true, `${rel} link ${i} must have exact href ${s.url}`);
+      assert.equal(attrs.includes('target="_blank"'), true, `${rel} ${s.label} must have target="_blank"`);
+      const relMatch = attrs.match(/rel="([^"]*)"/);
+      assert.ok(relMatch, `${rel} ${s.label} must have rel attribute`);
+      const relTokens = relMatch[1].split(/\s+/);
       assert.equal(relTokens.includes('noopener'), true, `${rel} ${s.label} rel must include "noopener"`);
       assert.equal(relTokens.includes('me'), true, `${rel} ${s.label} rel must include "me"`);
-      const idx = html.indexOf(match[0]);
-      assert.ok(idx > lastIndex, `${rel} social link ${s.label} must appear in required order`);
-      lastIndex = idx;
-    }
+      assert.equal(attrs.includes(`aria-label="${s.aria}"`), true, `${rel} ${s.label} must have aria-label="${s.aria}"`);
+      assert.match(inner, /^\s*<svg\b[^>]*viewBox="0 0 16 16"[^>]*>[\s\S]*?<\/svg>\s*$/, `${rel} ${s.label} must contain only an inline <svg viewBox="0 0 16 16">`);
+      assert.equal(inner.includes('fill="currentColor"'), true, `${rel} ${s.label} svg must have fill="currentColor"`);
+      assert.equal(inner.includes('aria-hidden="true"'), true, `${rel} ${s.label} svg must have aria-hidden="true"`);
+      assert.equal(inner.includes('focusable="false"'), true, `${rel} ${s.label} svg must have focusable="false"`);
+      const textOnly = inner.replace(/<svg[\s\S]*?<\/svg>/g, '').trim();
+      assert.equal(textOnly, '', `${rel} ${s.label} link must have no visible text outside the svg`);
+    });
   }
 });
 
@@ -486,12 +496,59 @@ test('23. All 5 social links use https://', () => {
   }
   for (const rel of ['index.html', 'get/index.html']) {
     const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    const rowMatch = html.match(/<div class="foot-social">([\s\S]*?)<\/div>/);
+    assert.ok(rowMatch, `${rel} must have .foot-social`);
+    const socialHrefs = [...rowMatch[1].matchAll(/href="(http[^"]*)"/gi)].map((m) => m[1]);
+    assert.equal(socialHrefs.length, 5, `${rel} .foot-social must have exactly 5 external http(s) links`);
     const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/);
     assert.ok(footerMatch, `${rel} must have a footer`);
     const hrefs = [...footerMatch[0].matchAll(/href="(http[^"]*)"/gi)].map((m) => m[1]);
-    assert.equal(hrefs.length, 5, `${rel} footer must have exactly 5 external http(s) links`);
     for (const href of hrefs) {
       assert.equal(href.startsWith('https://'), true, `${rel} footer link must use https://: ${href}`);
     }
   }
+});
+
+test('24. index.html footer contains Google Play badge link and non-link App Store Coming soon sign; get/index.html footer does not', () => {
+  const playUrl = 'https://play.google.com/store/apps/details?id=com.iphenna.kinnest';
+  const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const indexFooterMatch = indexHtml.match(/<footer[\s\S]*?<\/footer>/);
+  assert.ok(indexFooterMatch, 'index.html must have a footer');
+  const indexFooter = indexFooterMatch[0];
+
+  const badgeRe = new RegExp(
+    `<a\\b[^>]*href="${playUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*rel="noopener"[^>]*>\\s*<img\\b[^>]*src="/assets/badges/google-play-badge\\.png"[^>]*alt="Get it on Google Play"[^>]*width="189"[^>]*height="56"[^>]*>\\s*</a>`,
+  );
+  assert.match(indexFooter, badgeRe, 'index.html footer must contain Play badge link (189x56, rel="noopener")');
+  assert.match(
+    indexFooter,
+    /<span\b[^>]*aria-disabled="true"[^>]*>App Store\s*&bull;\s*Coming soon<\/span>/,
+    'index.html footer must contain non-link App Store Coming soon span',
+  );
+  assert.equal(/<a\b[^>]*>[^<]*Coming soon/i.test(indexFooter), false, 'Coming soon sign must not be a link');
+
+  const getHtml = fs.readFileSync(path.join(rootDir, 'get', 'index.html'), 'utf8');
+  const getFooterMatch = getHtml.match(/<footer[\s\S]*?<\/footer>/);
+  assert.ok(getFooterMatch, 'get/index.html must have a footer');
+  assert.equal(getFooterMatch[0].includes('google-play-badge.png'), false, 'get/index.html footer must not duplicate store badge');
+  assert.equal(getFooterMatch[0].includes('Coming soon'), false, 'get/index.html footer must not duplicate Coming soon sign');
+});
+
+test('25. No HTML file references apple-app-store-badge.svg', () => {
+  const hits = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules', '_probe', '_incoming_shots', 'tests'].includes(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.html$/i.test(entry.name)) {
+        const txt = fs.readFileSync(full, 'utf8');
+        if (txt.includes('apple-app-store-badge.svg')) {
+          hits.push(path.relative(rootDir, full));
+        }
+      }
+    }
+  }
+  walk(rootDir);
+  assert.deepEqual(hits, [], `No HTML file may reference apple-app-store-badge.svg: ${hits.join(', ')}`);
 });
