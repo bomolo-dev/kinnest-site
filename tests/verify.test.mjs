@@ -418,7 +418,7 @@ test('20. Bottom CTA banner puts Play badge and App Store Coming soon sign side 
   assert.match(actionsBody, /gap\s*:\s*16px/);
   assert.match(actionsBody, /flex-wrap\s*:\s*wrap/);
 
-  const bannerMatch = html.match(/<div class="cta-band">([\s\S]*?)<\/div>\s*<\/div>\s*<\/section>/);
+  const bannerMatch = html.match(/<section class="cta-band"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(bannerMatch, 'index.html must contain .cta-band');
   const banner = bannerMatch[1];
 
@@ -555,7 +555,7 @@ test('26. Footer order in index.html and get/index.html is: follow-us icons, lin
 
 test('27. Banner has exact attorney sentence without Questions/happy to help; FAQ and export bullet remain intact', () => {
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-  const bannerMatch = html.match(/<div class="cta-band">([\s\S]*?)<\/div>\s*<\/div>\s*<\/section>/);
+  const bannerMatch = html.match(/<section class="cta-band"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(bannerMatch, 'index.html must contain .cta-band');
   const banner = bannerMatch[1];
 
@@ -662,6 +662,139 @@ test('29. FAQ legal answer uses exact new wording, old sentence is gone outside 
   }
   walk(rootDir);
   assert.deepEqual(hits, [], `Old FAQ sentence must be gone outside privacy/terms: ${hits.join(', ')}`);
+});
+
+test('30. index.html top nav order is About, Features, How it works, Pricing, FAQ, News, Support, Get the app', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const navMatch = html.match(/<nav aria-label="Main">([\s\S]*?)<\/nav>/);
+  assert.ok(navMatch, 'index.html must have main nav');
+  const labels = [...navMatch[1].matchAll(/<a\b[^>]*>([^<]+)<\/a>/g)].map((m) => m[1].trim());
+  assert.deepEqual(
+    labels,
+    ['About', 'Features', 'How it works', 'Pricing', 'FAQ', 'News', 'Support', 'Get the app'],
+    `Unexpected nav order: ${labels.join(', ')}`,
+  );
+  assert.equal(navMatch[1].includes('href="/about/"'), true, 'nav must link to /about/');
+  assert.equal(navMatch[1].includes('href="/news/"'), true, 'nav must link to /news/');
+});
+
+test('31. about/index.html contains exact copy, metadata, logo, and 6 inline SVG icons with aria-hidden', () => {
+  const p = path.join(rootDir, 'about', 'index.html');
+  assert.equal(fs.existsSync(p), true, 'about/index.html must exist');
+  const html = fs.readFileSync(p, 'utf8');
+
+  const expectedSnippets = [
+    '<title>About KinNest</title>',
+    '<meta name="description" content="KinNest exists so that no child is forgotten in the middle of a separation.">',
+    '<link rel="canonical" href="https://kinnest.iphenna.com/about/">',
+    '<h1>Every child deserves two parents on the same page.</h1>',
+    'Our mission',
+    'KinNest exists so that no child is forgotten in the middle of a separation. We give parents one calm place to stay together on what matters most: the child.',
+    'Why we built it',
+    "When a family moves into two homes, the child feels every missed message, every last-minute change and every tense handoff. Parents rarely mean for that to happen. They're tired, they're hurting, and they're working from different information. KinNest gives both parents the same page, so their energy goes into the child's life and not into the argument.",
+    'Our logo',
+    '/assets/icon-512.png',
+    "Our logo is the idea in one picture: two parents, side by side, with a child safe between them, held in the same nest. The child isn't a side of the story. The child is the center of it.",
+    'Our values',
+    'The child comes first.',
+    "Every tool exists to protect the child's routine and peace.",
+    'Two parents, one page.',
+    'Both parents always see the same schedule, plans and record.',
+    'Calm, not conflict.',
+    'Built to lower the temperature, not to win arguments.',
+    'Agreed, not assumed.',
+    'Nothing changes until both parents say yes.',
+    'Private, always.',
+    'Only the two parents in a family see its information.',
+    'Within reach.',
+    'One plan covers both parents and all the children, for $9.99 a month or $99.99 a year.',
+    'For parents with more than one family',
+    'Some parents care for children in more than one family. Keep up to two families in one account and switch between them in a tap, each kept completely separate, so every child gets your full attention.',
+  ];
+  for (const snippet of expectedSnippets) {
+    assert.equal(html.includes(snippet), true, `about/index.html missing: ${snippet}`);
+  }
+
+  const valuesMatch = html.match(/<div class="values-grid">([\s\S]*?)<\/div>\s*<\/div>\s*<\/section>/);
+  assert.ok(valuesMatch, 'about/index.html must contain .values-grid');
+  const svgs = [...valuesMatch[1].matchAll(/<svg\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(svgs.length, 6, `about/index.html .values-grid must contain 6 inline SVGs, found ${svgs.length}`);
+  for (const svg of svgs) {
+    assert.equal(svg.includes('aria-hidden="true"'), true, `value SVG must have aria-hidden="true": ${svg}`);
+    assert.equal(svg.includes('fill="currentColor"'), true, `value SVG must have fill="currentColor": ${svg}`);
+  }
+});
+
+test('32. news/index.html contains exact metadata, H1, three cards, Play link, and Coming soon label', () => {
+  const p = path.join(rootDir, 'news', 'index.html');
+  assert.equal(fs.existsSync(p), true, 'news/index.html must exist');
+  const html = fs.readFileSync(p, 'utf8');
+
+  const expectedSnippets = [
+    '<title>KinNest news</title>',
+    '<meta name="description" content="News and updates from KinNest.">',
+    '<link rel="canonical" href="https://kinnest.iphenna.com/news/">',
+    '<h1>News</h1>',
+    'Dec 29, 2026',
+    'KinNest is now on Google Play',
+    'One calm, private place for your shared calendar, handoffs, expenses, messages and notes.',
+    'href="https://play.google.com/store/apps/details?id=com.iphenna.kinnest" rel="noopener"',
+    'Get it on Google Play',
+    'Two families, one account',
+    'Switch between families in a tap, with each family kept completely separate.',
+    'Coming soon',
+    'iPhone version',
+    'The iPhone version is on its way.',
+    'href="mailto:kinnest@iphenna.com?subject=KinNest%20launch%20news"',
+    'Tell me when it launches',
+  ];
+  for (const snippet of expectedSnippets) {
+    assert.equal(html.includes(snippet), true, `news/index.html missing: ${snippet}`);
+  }
+  const dateMatches = html.match(/Dec 29, 2026/g) || [];
+  assert.equal(dateMatches.length, 2, `news/index.html must have 2 dated posts (Coming soon card has no date), found ${dateMatches.length}`);
+});
+
+test('33. No HTML file contains forbidden comparative claims', () => {
+  const forbidden = [/only app/i, /first app/i, /no other app/i, /no app offers/i];
+  const hits = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules', '_probe', '_incoming_shots', 'tests'].includes(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.html$/i.test(entry.name)) {
+        const txt = fs.readFileSync(full, 'utf8');
+        for (const re of forbidden) {
+          if (re.test(txt)) {
+            hits.push(`${path.relative(rootDir, full)}: ${re}`);
+          }
+        }
+      }
+    }
+  }
+  walk(rootDir);
+  assert.deepEqual(hits, [], `Forbidden comparative claims found:\n${hits.join('\n')}`);
+});
+
+test('34. .cta-band CSS is full-bleed with border-radius:0, no max-width, no fixed width >100%', () => {
+  const css = fs.readFileSync(path.join(rootDir, 'assets', 'home.css'), 'utf8');
+  const bandMatches = [...css.matchAll(/\.cta-band\s*\{([^}]*)\}/g)].map((m) => m[1]).join(';');
+  assert.ok(bandMatches.length > 0, 'assets/home.css must define .cta-band');
+  assert.match(bandMatches, /border-radius\s*:\s*0\b/, '.cta-band must have border-radius:0');
+  assert.equal(/max-width\s*:/i.test(bandMatches), false, '.cta-band must not set max-width');
+  assert.equal(/width\s*:\s*\d{4,}px/i.test(bandMatches), false, '.cta-band must not set wide fixed pixel width');
+  assert.match(bandMatches, /margin\s*:\s*0\b/, '.cta-band must have margin:0');
+  assert.equal(/margin-left|margin-right/i.test(bandMatches), false, '.cta-band must not have side margins');
+
+  for (const rel of ['index.html', 'about/index.html', 'news/index.html']) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    assert.match(
+      html,
+      /<section class="cta-band"[^>]*>\s*<div class="w">/,
+      `${rel} .cta-band must wrap content in centered <div class="w">`,
+    );
+  }
 });
 
 test('25. No HTML file references apple-app-store-badge.svg', () => {

@@ -1,4 +1,4 @@
-Social icons from bootstrap-icons 1.13.2, MIT License, Copyright (c) 2019-2024 The Bootstrap Authors; the full MIT license text is reproduced below.
+Social icons (twitter-x, instagram, facebook, tiktok, linkedin) and About value icons (heart, people, peace, check2-circle, shield-lock, wallet2) from bootstrap-icons 1.13.2, MIT License, Copyright (c) 2019-2024 The Bootstrap Authors; the full MIT license text is reproduced below.
 Logos remain trademarks of their owners.
 
 The MIT License (MIT)
