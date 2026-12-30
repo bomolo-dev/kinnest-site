@@ -426,3 +426,72 @@ test('20. Bottom CTA banner puts Play badge and iPhone button side by side in a 
   const wrapperRe = /<div class="cta-actions">[\s\S]*?<img[^>]*src="\/assets\/badges\/google-play-badge\.png"[\s\S]*?Tell me when the iPhone app launches[\s\S]*?<\/div>/;
   assert.match(html, wrapperRe, 'index.html must wrap the Play badge and iPhone button in .cta-actions in order');
 });
+
+test('21. index.html and get/index.html footers contain Follow us with all 5 exact social URLs, target=_blank, and rel containing noopener and me', () => {
+  const socials = [
+    { label: 'X', url: 'https://x.com/KinNestApp' },
+    { label: 'Instagram', url: 'https://www.instagram.com/kinnestapp/' },
+    { label: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61596038882101' },
+    { label: 'TikTok', url: 'https://www.tiktok.com/@kinnestapp' },
+    { label: 'LinkedIn', url: 'https://www.linkedin.com/showcase/kinnest-app/' },
+  ];
+
+  for (const rel of ['index.html', 'get/index.html']) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    assert.match(html, /<footer[\s\S]*Follow us[\s\S]*<\/footer>/, `${rel} footer must contain "Follow us"`);
+    let lastIndex = -1;
+    for (const s of socials) {
+      const escapedUrl = s.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const linkRe = new RegExp(
+        `<a\\s+[^>]*href="${escapedUrl}"[^>]*target="_blank"[^>]*rel="([^"]*)"[^>]*>${s.label}<\\/a>`,
+      );
+      const match = html.match(linkRe);
+      assert.ok(match, `${rel} must contain exact ${s.label} link (${s.url}) with target="_blank" and rel`);
+      const relTokens = match[1].split(/\s+/);
+      assert.equal(relTokens.includes('noopener'), true, `${rel} ${s.label} rel must include "noopener"`);
+      assert.equal(relTokens.includes('me'), true, `${rel} ${s.label} rel must include "me"`);
+      const idx = html.indexOf(match[0]);
+      assert.ok(idx > lastIndex, `${rel} social link ${s.label} must appear in required order`);
+      lastIndex = idx;
+    }
+  }
+});
+
+test('22. Privacy and terms pages do not contain any social URLs', () => {
+  const urls = [
+    'https://x.com/KinNestApp',
+    'https://www.instagram.com/kinnestapp/',
+    'https://www.facebook.com/profile.php?id=61596038882101',
+    'https://www.tiktok.com/@kinnestapp',
+    'https://www.linkedin.com/showcase/kinnest-app/',
+  ];
+  for (const rel of ['privacy/index.html', 'terms/index.html']) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    for (const url of urls) {
+      assert.equal(html.includes(url), false, `${rel} must not contain ${url}`);
+    }
+  }
+});
+
+test('23. All 5 social links use https://', () => {
+  const urls = [
+    'https://x.com/KinNestApp',
+    'https://www.instagram.com/kinnestapp/',
+    'https://www.facebook.com/profile.php?id=61596038882101',
+    'https://www.tiktok.com/@kinnestapp',
+    'https://www.linkedin.com/showcase/kinnest-app/',
+  ];
+  for (const url of urls) {
+    assert.equal(url.startsWith('https://'), true, `URL must start with https://: ${url}`);
+  }
+  for (const rel of ['index.html', 'get/index.html']) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/);
+    assert.ok(footerMatch, `${rel} must have a footer`);
+    const hrefs = [...footerMatch[0].matchAll(/href="(http[^"]*)"/gi)].map((m) => m[1]);
+    assert.equal(hrefs.length, 5, `${rel} footer must have exactly 5 external http(s) links`);
+    for (const href of hrefs) {
+      assert.equal(href.startsWith('https://'), true, `${rel} footer link must use https://: ${href}`);
+    }
+  }
+});
