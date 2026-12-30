@@ -573,9 +573,62 @@ test('27. Banner has exact attorney sentence without Questions/happy to help; FA
     'FAQ legal question must remain intact',
   );
   assert.equal(
-    html.includes('Clear note: it is a record, not a court order'),
+    html.includes('Ready to share with your attorney or mediator.'),
     true,
-    'export bullet must remain intact',
+    'new export bullet must be present',
+  );
+  assert.equal(
+    html.includes('Clear note: it is a record, not a court order'),
+    false,
+    'old export bullet must be gone',
+  );
+});
+
+test('28. sample-record.webp matches new SHA-256 and index.html img width/height match real pixel size', () => {
+  const imgPath = path.join(rootDir, 'assets', 'shots', 'sample-record.webp');
+  const buf = fs.readFileSync(imgPath);
+  const sha = crypto.createHash('sha256').update(buf).digest('hex');
+  assert.equal(
+    sha,
+    '9a6fdac58d0f1226ac1b225dc8c1ced63d7785c42bd5fe0912dbda6f123c3351',
+    'sample-record.webp SHA-256 mismatch',
+  );
+
+  const chunk = buf.toString('ascii', 12, 16);
+  let w;
+  let h;
+  if (chunk === 'VP8X') {
+    w = 1 + buf.readUIntLE(24, 3);
+    h = 1 + buf.readUIntLE(27, 3);
+  } else if (chunk === 'VP8 ') {
+    w = buf.readUInt16LE(26) & 0x3fff;
+    h = buf.readUInt16LE(28) & 0x3fff;
+  } else if (chunk === 'VP8L') {
+    const bits = buf.readUInt32LE(21);
+    w = (bits & 0x3fff) + 1;
+    h = ((bits >> 14) & 0x3fff) + 1;
+  } else {
+    throw new Error(`Unsupported WebP chunk: ${chunk}`);
+  }
+  assert.equal(w, 1000, `expected width 1000, got ${w}`);
+  assert.equal(h, 1027, `expected height 1027, got ${h}`);
+
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const imgMatch = html.match(/<img\b[^>]*src="\/assets\/shots\/sample-record\.webp"[^>]*>/);
+  assert.ok(imgMatch, 'index.html must reference /assets/shots/sample-record.webp');
+  const tag = imgMatch[0];
+  assert.equal(tag.includes(`width="${w}"`), true, `img tag must have width="${w}"`);
+  assert.equal(tag.includes(`height="${h}"`), true, `img tag must have height="${h}"`);
+  assert.equal(tag.includes('loading="lazy"'), true, 'img tag must keep loading="lazy"');
+  assert.equal(
+    tag.includes('alt="First page of a KinNest family record: family, parents, children, authentication code, QR code and the sections included"'),
+    true,
+    'img tag must have updated alt text',
+  );
+  assert.equal(
+    html.includes('Preview of a sample record with made-up names.'),
+    true,
+    'caption must remain intact',
   );
 });
 
