@@ -405,3 +405,24 @@ test('19. apple-app-store-badge.svg is not referenced anywhere and App Store sig
   assert.equal(/id="btn-apple"[^>]*href="[^"]*apple\.com/i.test(getHtml), false);
   assert.equal(/id="btn-apple"[^>]*href=/i.test(getHtml), false, 'App Store sign must be a non-link (no href)');
 });
+
+test('20. Bottom CTA banner puts Play badge and iPhone button side by side in a 56px flex row', () => {
+  const css = fs.readFileSync(path.join(rootDir, 'assets', 'home.css'), 'utf8');
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+
+  const actionsMatch = css.match(/\.cta-actions\s*\{([^}]*)\}/);
+  assert.ok(actionsMatch, 'assets/home.css must define .cta-actions');
+  const actionsBody = actionsMatch[1];
+  assert.match(actionsBody, /display\s*:\s*flex/);
+  assert.match(actionsBody, /justify-content\s*:\s*center/);
+  assert.match(actionsBody, /align-items\s*:\s*center/);
+  assert.match(actionsBody, /gap\s*:\s*16px/);
+  assert.match(actionsBody, /flex-wrap\s*:\s*wrap/);
+
+  const btnMatch = css.match(/\.cta-band\s+\.btn\s*\{([^}]*)\}/);
+  assert.ok(btnMatch, 'assets/home.css must define .cta-band .btn');
+  assert.match(btnMatch[1], /height\s*:\s*56px/);
+
+  const wrapperRe = /<div class="cta-actions">[\s\S]*?<img[^>]*src="\/assets\/badges\/google-play-badge\.png"[\s\S]*?Tell me when the iPhone app launches[\s\S]*?<\/div>/;
+  assert.match(html, wrapperRe, 'index.html must wrap the Play badge and iPhone button in .cta-actions in order');
+});

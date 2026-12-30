@@ -71,7 +71,10 @@ details p{margin:0 0 16px;color:var(--muted)}
 .cta-band{background:var(--indigo);color:#fff;text-align:center;border-radius:24px;padding:48px 24px}
 @media(prefers-color-scheme:dark){.cta-band{background:#1C524E}}
 .cta-band h2{margin:0 0 8px;color:#fff}.cta-band p{margin:0 0 20px;opacity:.9}
-.cta-band .btn{background:#fff;color:var(--indigo-d)}
+.cta-band .btn{background:#fff;color:var(--indigo-d);display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 28px}
+.cta-actions{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap}
+.cta-badge{display:inline-flex;align-items:center}
+.cta-badge img{display:block;width:189px;height:56px}
 .foot{border-top:1px solid var(--line);margin-top:56px;padding:28px 0;color:var(--muted);font-size:14px}
 .foot .w{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
 .foot a{color:var(--indigo);text-decoration:underline;margin-right:14px}
