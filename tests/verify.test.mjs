@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -351,4 +352,56 @@ test('15. Bottom CTA banner button reads "Tell me when the iPhone app launches"'
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
   assert.equal(html.includes('Tell me when it launches'), false);
   assert.equal(html.includes('Tell me when the iPhone app launches'), true);
+});
+
+test('16. Official badge files exist under assets/badges/ matching exact source SHA-256 hashes', () => {
+  const expected = {
+    'google-play-badge.png': 'a7dbeba4623dd255798dd1159e543cdbeeb9e43faa6db7f859b0f9ed3699932c',
+    'apple-app-store-badge.svg': 'a26fc5b38380272c92e9019a2eb8b45542a66814b3e2b203772db8904b9fb99f',
+  };
+  for (const [name, hash] of Object.entries(expected)) {
+    const p = path.join(rootDir, 'assets', 'badges', name);
+    assert.equal(fs.existsSync(p), true, `Missing ${p}`);
+    const actual = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+    assert.equal(actual, hash, `${name} SHA-256 mismatch`);
+  }
+});
+
+test('17. get/index.html and index.html contain the official Google Play badge linking to Play URL', () => {
+  const playUrl = 'https://play.google.com/store/apps/details?id=com.iphenna.kinnest';
+  const badgeRe = new RegExp(
+    `<a[^>]*href="${playUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*rel="noopener"[^>]*>\\s*<img[^>]*src="/assets/badges/google-play-badge\\.png"[^>]*alt="Get it on Google Play"[^>]*>\\s*</a>`,
+  );
+  for (const rel of ['get/index.html', 'index.html']) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    assert.match(html, badgeRe, `${rel} must contain the Play badge image link with rel="noopener"`);
+  }
+});
+
+test('18. get/index.html script does not overwrite btn-play text content', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'get', 'index.html'), 'utf8');
+  assert.equal(/playBtn\.(textContent|innerText|innerHTML)\s*=/.test(html), false);
+});
+
+test('19. apple-app-store-badge.svg is not referenced anywhere and App Store sign has no apple.com href', () => {
+  const hits = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules', '_probe', '_incoming_shots', 'tests'].includes(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(html|css|js)$/i.test(entry.name)) {
+        const txt = fs.readFileSync(full, 'utf8');
+        if (txt.includes('apple-app-store-badge.svg')) {
+          hits.push(path.relative(rootDir, full));
+        }
+      }
+    }
+  }
+  walk(rootDir);
+  assert.deepEqual(hits, [], `Apple badge must not be referenced: ${hits.join(', ')}`);
+
+  const getHtml = fs.readFileSync(path.join(rootDir, 'get', 'index.html'), 'utf8');
+  assert.equal(/id="btn-apple"[^>]*href="[^"]*apple\.com/i.test(getHtml), false);
+  assert.equal(/id="btn-apple"[^>]*href=/i.test(getHtml), false, 'App Store sign must be a non-link (no href)');
 });

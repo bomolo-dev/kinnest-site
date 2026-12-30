@@ -4,8 +4,10 @@
 <meta name="description" content="Download KinNest for Android and iPhone.">
 <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/home.css">
 <style>
-.store-group{display:flex;flex-wrap:wrap;gap:14px;margin:28px 0 36px}
-.store-btn{display:inline-flex;align-items:center;justify-content:center;padding:16px 32px;border-radius:999px;font-weight:600;font-size:1.05rem;text-decoration:none;transition:background .15s ease}
+.store-group{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:28px 0 36px}
+.badge-link{display:inline-flex;align-items:center;padding:14px 0;text-decoration:none}
+.badge-link img{display:block;width:189px;height:56px}
+.store-btn{display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 28px;border-radius:999px;font-weight:600;font-size:1rem;text-decoration:none;transition:background .15s ease}
 .store-btn.active{background:var(--indigo);color:#fff}
 .store-btn.active:hover{opacity:.92}
 .store-btn.disabled{background:var(--line);color:var(--muted);cursor:not-allowed;pointer-events:none}
@@ -47,8 +49,8 @@ const APPLE_LIVE = false;
 </section>
 
 <div class="store-group">
-  <a id="btn-play" class="store-btn active" href="https://play.google.com/store/apps/details?id=com.iphenna.kinnest" rel="noopener">Google Play</a>
-  <a id="btn-apple" class="store-btn disabled" aria-disabled="true" href="#">App Store &bull; Coming soon</a>
+  <a id="btn-play" class="badge-link" href="https://play.google.com/store/apps/details?id=com.iphenna.kinnest" rel="noopener"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="189" height="56"></a>
+  <span id="btn-apple" class="store-btn disabled" aria-disabled="true">App Store &bull; Coming soon</span>
 </div>
 
 <div id="launch-box" class="launch-notify">
@@ -65,9 +67,7 @@ const APPLE_LIVE = false;
   if (PLAY_LIVE && PLAY_URL && playBtn) {
     playBtn.href = PLAY_URL;
     playBtn.rel = 'noopener';
-    playBtn.className = 'store-btn active';
     playBtn.removeAttribute('aria-disabled');
-    playBtn.textContent = 'Google Play';
   }
   if (APPLE_LIVE && APP_STORE_URL && appleBtn) {
     appleBtn.href = APP_STORE_URL;
