@@ -316,7 +316,7 @@ test('12. index.html contains the three updated copy lines and Google Play link'
   assert.equal(html.includes('Handoff reminders'), true);
 
   assert.equal(html.includes('Coming soon to Google Play and the App Store'), false);
-  assert.equal(html.includes('Now on Google Play. App Store coming soon. Questions? We’re happy to help.'), true);
+  assert.equal(html.includes('Set up your parenting plan and share it with your attorney if necessary.'), true);
   assert.equal(html.includes('rel="noopener"'), true);
 });
 
@@ -533,7 +533,7 @@ test('24. index.html has exactly one Play badge image and its footer has no stor
   assert.equal(/coming soon/i.test(getFooterMatch[0]), false, 'get/index.html footer must not contain Coming soon sign');
 });
 
-test('26. Footer order in index.html and get/index.html is: follow-us icons, links, disclaimer, copyright', () => {
+test('26. Footer order in index.html and get/index.html is: follow-us icons, links, copyright (no disclaimer)', () => {
   for (const rel of ['index.html', 'get/index.html']) {
     const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
     const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/);
@@ -541,16 +541,42 @@ test('26. Footer order in index.html and get/index.html is: follow-us icons, lin
     const f = footerMatch[0];
     const iSocial = f.indexOf('Follow us');
     const iLinks = f.indexOf('href="/privacy/"');
-    const iDisc = f.indexOf('KinNest is a tool for organizing shared parenting. It is not a law firm and does not give legal advice.');
     const iCopy = f.indexOf('&copy; 2026 iphenna. KinNest is a product of iphenna.');
     assert.ok(iSocial >= 0, `${rel} footer missing Follow us`);
     assert.ok(iLinks >= 0, `${rel} footer missing legal/support links`);
-    assert.ok(iDisc >= 0, `${rel} footer missing disclaimer`);
     assert.ok(iCopy >= 0, `${rel} footer missing copyright`);
     assert.ok(iSocial < iLinks, `${rel} footer: Follow us must precede links`);
-    assert.ok(iLinks < iDisc, `${rel} footer: links must precede disclaimer`);
-    assert.ok(iDisc < iCopy, `${rel} footer: disclaimer must precede copyright`);
+    assert.ok(iLinks < iCopy, `${rel} footer: links must precede copyright`);
+    assert.equal(/law firm/i.test(f), false, `${rel} footer must not contain "law firm"`);
+    assert.equal(/legal advice/i.test(f), false, `${rel} footer must not contain "legal advice"`);
+    assert.equal(f.includes('foot-disc'), false, `${rel} footer must not leave an empty .foot-disc element`);
   }
+});
+
+test('27. Banner has exact attorney sentence without Questions/happy to help; FAQ and export bullet remain intact', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const bannerMatch = html.match(/<div class="cta-band">([\s\S]*?)<\/div>\s*<\/div>\s*<\/section>/);
+  assert.ok(bannerMatch, 'index.html must contain .cta-band');
+  const banner = bannerMatch[1];
+
+  assert.equal(
+    banner.includes('<p>Set up your parenting plan and share it with your attorney if necessary.</p>'),
+    true,
+    'banner must contain exact new sentence',
+  );
+  assert.equal(/Questions\?/i.test(banner), false, 'banner must not contain "Questions?"');
+  assert.equal(/happy to help/i.test(banner), false, 'banner must not contain "happy to help"');
+
+  assert.equal(
+    html.includes('Is KinNest a court-approved record or legal advice?'),
+    true,
+    'FAQ legal question must remain intact',
+  );
+  assert.equal(
+    html.includes('Clear note: it is a record, not a court order'),
+    true,
+    'export bullet must remain intact',
+  );
 });
 
 test('25. No HTML file references apple-app-store-badge.svg', () => {
