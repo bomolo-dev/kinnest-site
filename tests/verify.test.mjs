@@ -316,8 +316,7 @@ test('12. index.html contains the three updated copy lines and Google Play link'
   assert.equal(html.includes('Handoff reminders'), true);
 
   assert.equal(html.includes('Coming soon to Google Play and the App Store'), false);
-  assert.equal(html.includes('Now on <a href="https://play.google.com/store/apps/details?id=com.iphenna.kinnest"'), true);
-  assert.equal(html.includes('App Store coming soon.'), true);
+  assert.equal(html.includes('Now on Google Play. App Store coming soon. Questions? We’re happy to help.'), true);
   assert.equal(html.includes('rel="noopener"'), true);
 });
 
@@ -341,7 +340,7 @@ test('14. Neither index.html nor get/index.html says Android is coming soon', ()
       `${rel} must not say "coming soon for Android"`,
     );
     assert.equal(
-      /google play[^<]{0,20}coming soon/i.test(html),
+      /google play[^<.]{0,20}coming soon/i.test(html),
       false,
       `${rel} must not say Google Play is coming soon`,
     );
@@ -406,7 +405,7 @@ test('19. apple-app-store-badge.svg is not referenced anywhere and App Store sig
   assert.equal(/id="btn-apple"[^>]*href=/i.test(getHtml), false, 'App Store sign must be a non-link (no href)');
 });
 
-test('20. Bottom CTA banner puts Play badge and iPhone button side by side in a 56px flex row', () => {
+test('20. Bottom CTA banner puts Play badge and App Store Coming soon sign side by side in a flex row with small notify link below', () => {
   const css = fs.readFileSync(path.join(rootDir, 'assets', 'home.css'), 'utf8');
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 
@@ -419,12 +418,20 @@ test('20. Bottom CTA banner puts Play badge and iPhone button side by side in a 
   assert.match(actionsBody, /gap\s*:\s*16px/);
   assert.match(actionsBody, /flex-wrap\s*:\s*wrap/);
 
-  const btnMatch = css.match(/\.cta-band\s+\.btn\s*\{([^}]*)\}/);
-  assert.ok(btnMatch, 'assets/home.css must define .cta-band .btn');
-  assert.match(btnMatch[1], /height\s*:\s*56px/);
+  const bannerMatch = html.match(/<div class="cta-band">([\s\S]*?)<\/div>\s*<\/div>\s*<\/section>/);
+  assert.ok(bannerMatch, 'index.html must contain .cta-band');
+  const banner = bannerMatch[1];
 
-  const wrapperRe = /<div class="cta-actions">[\s\S]*?<img[^>]*src="\/assets\/badges\/google-play-badge\.png"[\s\S]*?Tell me when the iPhone app launches[\s\S]*?<\/div>/;
-  assert.match(html, wrapperRe, 'index.html must wrap the Play badge and iPhone button in .cta-actions in order');
+  const wrapperRe = /<div class="cta-actions">[\s\S]*?<img[^>]*src="\/assets\/badges\/google-play-badge\.png"[\s\S]*?<span[^>]*aria-disabled="true"[^>]*>App Store\s*&bull;\s*Coming soon<\/span>[\s\S]*?<\/div>/;
+  assert.match(banner, wrapperRe, 'index.html .cta-actions must wrap Play badge and App Store Coming soon sign in order');
+  assert.equal(/class="btn"[^>]*>[^<]*Tell me when the iPhone app launches/i.test(banner), false, 'banner must not contain the white .btn pill');
+  assert.match(
+    banner,
+    /<a[^>]*class="cta-notify"[^>]*href="mailto:kinnest@iphenna\.com\?subject=KinNest%20launch%20news"[^>]*>Tell me when the iPhone app launches<\/a>/,
+    'banner must contain small .cta-notify mailto link',
+  );
+  assert.match(banner, /<span class="nowrap">co-parenting<\/span>/, 'heading must wrap co-parenting in .nowrap span');
+  assert.match(css, /\.nowrap\s*\{[^}]*white-space\s*:\s*nowrap/, 'assets/home.css must define .nowrap with white-space:nowrap');
 });
 
 test('21. index.html and get/index.html footers contain Follow us icon links with exact URLs, rel, aria-label, inline svg, and no visible text labels', () => {
@@ -509,29 +516,41 @@ test('23. All 5 social links use https://', () => {
   }
 });
 
-test('24. index.html footer contains Google Play badge link and non-link App Store Coming soon sign; get/index.html footer does not', () => {
-  const playUrl = 'https://play.google.com/store/apps/details?id=com.iphenna.kinnest';
+test('24. index.html has exactly one Play badge image and its footer has no store badge or Coming soon sign', () => {
   const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const badgeCount = (indexHtml.match(/google-play-badge\.png/g) || []).length;
+  assert.equal(badgeCount, 1, `index.html must contain exactly 1 Google Play badge image, found ${badgeCount}`);
+
   const indexFooterMatch = indexHtml.match(/<footer[\s\S]*?<\/footer>/);
   assert.ok(indexFooterMatch, 'index.html must have a footer');
-  const indexFooter = indexFooterMatch[0];
-
-  const badgeRe = new RegExp(
-    `<a\\b[^>]*href="${playUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*rel="noopener"[^>]*>\\s*<img\\b[^>]*src="/assets/badges/google-play-badge\\.png"[^>]*alt="Get it on Google Play"[^>]*width="189"[^>]*height="56"[^>]*>\\s*</a>`,
-  );
-  assert.match(indexFooter, badgeRe, 'index.html footer must contain Play badge link (189x56, rel="noopener")');
-  assert.match(
-    indexFooter,
-    /<span\b[^>]*aria-disabled="true"[^>]*>App Store\s*&bull;\s*Coming soon<\/span>/,
-    'index.html footer must contain non-link App Store Coming soon span',
-  );
-  assert.equal(/<a\b[^>]*>[^<]*Coming soon/i.test(indexFooter), false, 'Coming soon sign must not be a link');
+  assert.equal(indexFooterMatch[0].includes('google-play-badge.png'), false, 'index.html footer must not contain store badge');
+  assert.equal(/coming soon/i.test(indexFooterMatch[0]), false, 'index.html footer must not contain Coming soon sign');
 
   const getHtml = fs.readFileSync(path.join(rootDir, 'get', 'index.html'), 'utf8');
   const getFooterMatch = getHtml.match(/<footer[\s\S]*?<\/footer>/);
   assert.ok(getFooterMatch, 'get/index.html must have a footer');
-  assert.equal(getFooterMatch[0].includes('google-play-badge.png'), false, 'get/index.html footer must not duplicate store badge');
-  assert.equal(getFooterMatch[0].includes('Coming soon'), false, 'get/index.html footer must not duplicate Coming soon sign');
+  assert.equal(getFooterMatch[0].includes('google-play-badge.png'), false, 'get/index.html footer must not contain store badge');
+  assert.equal(/coming soon/i.test(getFooterMatch[0]), false, 'get/index.html footer must not contain Coming soon sign');
+});
+
+test('26. Footer order in index.html and get/index.html is: follow-us icons, links, disclaimer, copyright', () => {
+  for (const rel of ['index.html', 'get/index.html']) {
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/);
+    assert.ok(footerMatch, `${rel} must have a footer`);
+    const f = footerMatch[0];
+    const iSocial = f.indexOf('Follow us');
+    const iLinks = f.indexOf('href="/privacy/"');
+    const iDisc = f.indexOf('KinNest is a tool for organizing shared parenting. It is not a law firm and does not give legal advice.');
+    const iCopy = f.indexOf('&copy; 2026 iphenna. KinNest is a product of iphenna.');
+    assert.ok(iSocial >= 0, `${rel} footer missing Follow us`);
+    assert.ok(iLinks >= 0, `${rel} footer missing legal/support links`);
+    assert.ok(iDisc >= 0, `${rel} footer missing disclaimer`);
+    assert.ok(iCopy >= 0, `${rel} footer missing copyright`);
+    assert.ok(iSocial < iLinks, `${rel} footer: Follow us must precede links`);
+    assert.ok(iLinks < iDisc, `${rel} footer: links must precede disclaimer`);
+    assert.ok(iDisc < iCopy, `${rel} footer: disclaimer must precede copyright`);
+  }
 });
 
 test('25. No HTML file references apple-app-store-badge.svg', () => {

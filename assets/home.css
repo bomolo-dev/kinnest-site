@@ -68,16 +68,18 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:"+";font-size:1.4rem;line-height:1;color:var(--indigo)}
 details[open] summary:after{content:"\2212"}
 details p{margin:0 0 16px;color:var(--muted)}
+section.band.cta-section{padding-top:8px;padding-bottom:32px}
+.nowrap{white-space:nowrap}
 .cta-band{background:var(--indigo);color:#fff;text-align:center;border-radius:24px;padding:48px 24px}
 @media(prefers-color-scheme:dark){.cta-band{background:#1C524E}}
-.cta-band h2{margin:0 0 8px;color:#fff}.cta-band p{margin:0 0 20px;opacity:.9}
-.cta-band .btn{background:#fff;color:var(--indigo-d);display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 28px}
+.cta-band h2{margin:0 0 8px;color:#fff;text-wrap:balance}.cta-band p{margin:0 0 20px;opacity:.92}
 .cta-actions{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap}
 .cta-badge{display:inline-flex;align-items:center}
 .cta-badge img{display:block;width:189px;height:56px}
-.foot{border-top:1px solid var(--line);margin-top:56px;padding:28px 0;color:var(--muted);font-size:14px}
-.foot .w{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
-.foot a{color:var(--indigo);text-decoration:underline;margin-right:14px}
+.cta-band .store-btn.disabled{display:inline-flex;align-items:center;justify-content:center;height:56px;min-width:189px;padding:0 24px;border-radius:999px;font-weight:600;font-size:1rem;background:#E7E2DA;color:#263746;cursor:not-allowed;pointer-events:none}
+.cta-notify{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;padding:8px 12px;color:#FFFFFF;text-decoration:underline;font-size:0.95rem;font-weight:500}
+.cta-notify:hover,.cta-notify:focus-visible{color:#F7F4EF;outline:2px solid #FFFFFF;outline-offset:2px;border-radius:6px}
+.foot{margin-top:0;padding:32px 0;font-size:14px}
 .disc{max-width:760px;margin:0 auto;color:var(--muted);font-size:14px;text-align:center}
 /* larger type pass */
 html{font-size:19px}
@@ -100,7 +102,8 @@ body{font-size:1rem;line-height:1.65}
 .plan{padding:36px}.price{font-size:3.2rem}.plan li{font-size:1.1rem}
 details{padding:0 22px}summary{font-size:1.15rem;padding:20px 0}details p{font-size:1.05rem}
 .cta-band{padding:60px 24px}.cta-band h2{font-size:2.3rem}
-.foot{font-size:16px}
+@media(max-width:480px){.cta-band{padding:40px 20px}.cta-band h2{font-size:1.65rem;line-height:1.2}.cta-actions{flex-direction:column}.cta-band .store-btn.disabled{min-width:189px}}
+.foot{font-size:15px}
 @media(max-width:760px){html{font-size:18px}.topbar nav a:not(.cta):not(:first-child){display:none}}
 .topbar nav a.cta{white-space:nowrap}
 @media(max-width:760px){.topbar nav a:not(.cta){display:none}.topbar nav a.cta{padding:10px 18px;font-size:17px}.brand{font-size:22px}.brand img{width:38px;height:38px}}
