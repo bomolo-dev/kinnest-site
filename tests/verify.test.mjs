@@ -678,23 +678,24 @@ test('30. index.html top nav order is About, Features, How it works, Pricing, FA
   assert.equal(navMatch[1].includes('href="/news/"'), true, 'nav must link to /news/');
 });
 
-test('31. about/index.html contains exact copy, metadata, logo, and 6 inline SVG icons with aria-hidden', () => {
+test('31. about/index.html contains exact copy, metadata, lead before mission, no Our logo section, no argument, and 6 inline SVG icons', () => {
   const p = path.join(rootDir, 'about', 'index.html');
   assert.equal(fs.existsSync(p), true, 'about/index.html must exist');
   const html = fs.readFileSync(p, 'utf8');
+
+  const leadText = "Our logo is the idea in one picture: two parents, side by side, with a child safe between them, held in the same nest. The child isn't a side of the story. The child is the center of it.";
+  const missionText = "KinNest exists so that no child is forgotten in the middle of a separation. We give parents one calm place to work together on what matters most: their child's wellbeing.";
 
   const expectedSnippets = [
     '<title>About KinNest</title>',
     '<meta name="description" content="KinNest exists so that no child is forgotten in the middle of a separation.">',
     '<link rel="canonical" href="https://kinnest.iphenna.com/about/">',
     '<h1>Every child deserves two parents on the same page.</h1>',
+    leadText,
     'Our mission',
-    'KinNest exists so that no child is forgotten in the middle of a separation. We give parents one calm place to stay together on what matters most: the child.',
+    missionText,
     'Why we built it',
-    "When a family moves into two homes, the child feels every missed message, every last-minute change and every tense handoff. Parents rarely mean for that to happen. They're tired, they're hurting, and they're working from different information. KinNest gives both parents the same page, so their energy goes into the child's life and not into the argument.",
-    'Our logo',
-    '/assets/icon-512.png',
-    "Our logo is the idea in one picture: two parents, side by side, with a child safe between them, held in the same nest. The child isn't a side of the story. The child is the center of it.",
+    "When a family moves into two homes, the child feels every missed message, every last-minute change and every tense handoff. Parents rarely mean for that to happen. They're tired, they're hurting, and they're working from different information. KinNest gives both parents the same page, so their energy goes into the child's life and not into the disagreement.",
     'Our values',
     'The child comes first.',
     "Every tool exists to protect the child's routine and peace.",
@@ -714,6 +715,17 @@ test('31. about/index.html contains exact copy, metadata, logo, and 6 inline SVG
   for (const snippet of expectedSnippets) {
     assert.equal(html.includes(snippet), true, `about/index.html missing: ${snippet}`);
   }
+
+  assert.equal(/\bargument\b/i.test(html), false, 'about/index.html must not contain the word "argument"');
+  assert.equal(/Our logo<\/h2>/i.test(html), false, 'about/index.html must not contain an "Our logo" heading');
+  const mainMatch = html.match(/<main>([\s\S]*?)<\/main>/);
+  assert.ok(mainMatch, 'about/index.html must contain <main>');
+  assert.equal(mainMatch[1].includes('icon-512.png'), false, 'about/index.html body must not contain the logo image');
+  assert.equal(mainMatch[1].includes('icon.png'), false, 'about/index.html body must not contain the logo image');
+
+  const leadIdx = html.indexOf(leadText);
+  const missionIdx = html.indexOf('<h2>Our mission</h2>');
+  assert.ok(leadIdx >= 0 && missionIdx >= 0 && leadIdx < missionIdx, 'lead paragraph must appear before "Our mission" heading');
 
   const valuesMatch = html.match(/<div class="values-grid">([\s\S]*?)<\/div>\s*<\/div>\s*<\/section>/);
   assert.ok(valuesMatch, 'about/index.html must contain .values-grid');

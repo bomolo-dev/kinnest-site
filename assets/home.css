@@ -105,6 +105,7 @@ details{padding:0 22px}summary{font-size:1.15rem;padding:20px 0}details p{font-s
 .foot{font-size:15px}
 .page-hero{padding:56px 0 36px}
 .page-hero h1{font-size:clamp(2rem,4.6vw,3.1rem);line-height:1.15;margin:0;letter-spacing:-.02em;max-width:18em;text-wrap:balance}
+.page-hero .lead{margin:18px 0 0;max-width:740px;font-size:1.18rem;line-height:1.6;color:var(--ink)}
 .prose-block{max-width:740px}
 .prose-block h2{font-size:clamp(1.45rem,2.6vw,1.9rem);margin:0 0 12px}
 .prose-block p{margin:0;color:var(--ink)}
